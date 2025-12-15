@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  # --- Infrastructure ---
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.3.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - risk-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.3.0
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      # Host: 9092 (for C++ apps outside Docker), Internal: 29092 (for Backend inside Docker)
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+    networks:
+      - risk-network
+
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: risk_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - risk-network
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: root
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - risk-network
+
+  # --- Application ---
+  backend:
+    build:
+      context: ./dashboard/backend
+    container_name: risk-backend
+    ports:
+      - "8000:8000"
+    environment:
+      # Use internal Docker DB host and Kafka host
+      DATABASE_URL: "postgresql+psycopg://postgres:password@postgres:5432/risk_db"
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:29092"
+    depends_on:
+      - postgres
+      - kafka
+    networks:
+      - risk-network
+
+  frontend:
+    build:
+      context: ./dashboard/frontend
+    container_name: risk-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - risk-network
+
+volumes:
+  postgres_data:
+
+
+networks:
+  risk-network:
+    driver: bridge

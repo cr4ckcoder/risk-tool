@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+aiokafka
+psycopg[binary]
+sqlalchemy
+pydantic
+pydantic-settings
+python-dotenv
+websockets

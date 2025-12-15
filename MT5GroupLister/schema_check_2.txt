@@ -1,0 +1,1 @@
+[(0, 'Login', 'INTEGER', 0, None, 1), (1, 'Name', 'TEXT', 0, None, 0), (2, 'Balance', 'REAL', 0, None, 0), (3, 'Equity', 'REAL', 0, None, 0), (4, 'Credit', 'REAL', 0, None, 0), (5, 'PrevDayEquity', 'REAL', 0, None, 0), (6, 'Equity30Days', 'REAL', 0, None, 0)]
